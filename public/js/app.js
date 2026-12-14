@@ -101,7 +101,6 @@ function renderHome() {
   root.replaceChildren(h('div', { class: 'home' }, [
     h('header', { class: 'hero' }, [
       h('div', { class: 'heromath', 'aria-hidden': 'true' }, sym.map(([c, x, y, z, r]) => h('i', { style: { left: x + '%', top: y + '%', fontSize: z + 'px', transform: `rotate(${r}deg)` } }, c))),
-      h('div', { class: 'herologo' }, '🎲'),
       h('h1', {}, '다함께 수학게임'),
     ]),
     h('div', { class: 'catgrid' }, cats),
