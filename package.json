@@ -1,0 +1,19 @@
+{
+  "name": "math-board-games",
+  "version": "1.0.0",
+  "description": "다함께 수학게임 - 폰으로 함께하는 멀티플레이 수학 보드게임",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "peerjs": "^1.5.4",
+    "qrcode-generator": "^1.4.4"
+  },
+  "private": true
+}
