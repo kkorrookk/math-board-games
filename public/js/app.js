@@ -81,25 +81,31 @@ const CAT_DESC = {
   '당파 게임': '나만의 방향으로 차지하기', '기타 수학 게임': '전략 보드게임 모음', '예능 속 수학 게임': '방송에 나온 게임 (예정)',
 };
 
+const CAT_ACCENT = {
+  '한 줄 만들기 게임': '#f43f5e', '연결 게임': '#3b82f6', '주사위 게임': '#eab308', '섬멸 게임': '#64748b', '막기 게임': '#22c55e',
+  '님 게임과 그 변형 게임': '#f97316', '당파 게임': '#8b5cf6', '기타 수학 게임': '#d97706', '예능 속 수학 게임': '#6366f1',
+};
+
 function renderHome() {
-  const nameInput = h('input', { class: 'name', value: myName, placeholder: '내 이름 (예: 민수)', maxlength: 12, oninput: (e) => { myName = e.target.value.trim(); store.set('mg-name', myName); } });
-  const codeInput = h('input', { class: 'code', placeholder: '방 코드', maxlength: 6, autocapitalize: 'characters' });
   const cats = CATEGORIES.map((cat) => {
     const n = Object.values(GAMES).filter((g) => g.category === cat).length;
-    const soon = COMING.filter(([, c]) => c === cat).length;
-    return h('button', { class: 'catcard' + (n ? '' : ' empty'), onclick: () => { app.cat = cat; app.screen = 'category'; render(); window.scrollTo(0, 0); } }, [
+    return h('button', { class: 'catcard' + (n ? '' : ' empty'), style: { '--accent': CAT_ACCENT[cat] || '#6366f1' }, onclick: () => { app.cat = cat; app.screen = 'category'; render(); window.scrollTo(0, 0); } }, [
       CAT_ICONS[cat] ? CAT_ICONS[cat]() : null,
-      h('b', {}, cat.replace(' 게임과 그 변형 게임', ' 게임')),
-      h('span', { class: 'desc' }, CAT_DESC[cat] || ''),
-      h('span', { class: 'pp' }, n ? `게임 ${n}개` + (soon ? ` · 준비 중 ${soon}` : '') : '준비 중'),
+      h('span', { class: 'cattext' }, [
+        h('b', {}, cat.replace(' 게임과 그 변형 게임', ' 게임')),
+        h('span', { class: 'pp' }, n ? `게임 ${n}개` : '곧 만나요'),
+      ]),
     ]);
   });
+  const sym = [['+', 6, 18, 34, -15], ['×', 18, 68, 26, 10], ['÷', 30, 12, 22, 0], ['π', 72, 14, 30, 8], ['=', 84, 62, 28, -10], ['√', 92, 10, 26, 12], ['%', 62, 74, 20, -8], ['−', 40, 80, 24, 0]];
   root.replaceChildren(h('div', { class: 'home' }, [
-    h('header', { class: 'hero' }, [h('h1', {}, '🎲 다함께 수학게임'), h('p', {}, '분류를 고르고, 게임을 골라 방을 만들어요.')]),
-    h('div', { class: 'joinbar' }, [nameInput]),
-    h('div', { class: 'joinbar' }, [codeInput, h('button', { class: 'btn', onclick: () => { const c = codeInput.value.trim().toUpperCase(); if (c) startJoin(c); } }, '코드로 참여')]),
+    h('header', { class: 'hero' }, [
+      h('div', { class: 'heromath', 'aria-hidden': 'true' }, sym.map(([c, x, y, z, r]) => h('i', { style: { left: x + '%', top: y + '%', fontSize: z + 'px', transform: `rotate(${r}deg)` } }, c))),
+      h('h1', {}, '다함께 수학게임'),
+    ]),
     h('div', { class: 'catgrid' }, cats),
-    h('footer', { class: 'muted' }, `v${APP_VERSION} · 게임 ${Object.keys(GAMES).length}개 · 연결 방식: ${app.mode === 'ws' ? '이 컴퓨터 서버 (같은 와이파이)' : '폰끼리 직접 연결 (인터넷)'}`),
+    h('div', { class: 'joinlink' }, h('button', { class: 'btn ghost', onclick: () => { app.joinCode = null; app.screen = 'joinname'; render(); } }, '🔑 방 코드로 참여하기')),
+    h('footer', { class: 'muted' }, `v${APP_VERSION} · 게임 ${Object.keys(GAMES).length}개`),
   ]));
 }
 
@@ -416,16 +422,31 @@ function renderConnecting() {
   root.replaceChildren(h('div', { class: 'center' }, [h('div', { class: 'spinner' }), h('p', {}, '연결하는 중…')]));
 }
 function renderJoinName() {
-  const input = h('input', { class: 'name', placeholder: '내 이름', maxlength: 12, value: myName });
-  const go = () => { myName = input.value.trim() || '손님' + Math.floor(Math.random() * 90 + 10); store.set('mg-name', myName); startJoin(app.joinCode, true); };
-  input.addEventListener('keydown', (e) => e.key === 'Enter' && go());
-  root.replaceChildren(h('div', { class: 'center' }, [
-    h('h1', {}, '🎲 다함께 수학게임'),
-    h('p', {}, `방 ${app.joinCode}에 참여합니다`),
-    input,
-    h('button', { class: 'btn big', onclick: go }, '참여하기'),
+  const needCode = !app.joinCode;
+  const codeInput = needCode ? h('input', { class: 'code', placeholder: '방 코드', maxlength: 6, autocapitalize: 'characters', autocomplete: 'off' }) : null;
+  const input = h('input', { class: 'name', placeholder: '내 이름 (예: 민수)', maxlength: 12, value: myName });
+  const go = () => {
+    if (needCode) {
+      const c = codeInput.value.trim().toUpperCase();
+      if (!c) { codeInput.focus(); toast('방 코드를 입력해 주세요'); return; }
+      app.joinCode = c;
+    }
+    myName = input.value.trim() || '손님' + Math.floor(Math.random() * 90 + 10); store.set('mg-name', myName); startJoin(app.joinCode, true);
+  };
+  [codeInput, input].forEach((el) => el && el.addEventListener('keydown', (e) => e.key === 'Enter' && go()));
+  const back = () => { app.joinCode = null; app.screen = 'home'; history.replaceState(null, '', location.pathname + location.search); render(); };
+  root.replaceChildren(h('div', { class: 'page' }, [
+    h('div', { class: 'topbar' }, [h('button', { class: 'back', onclick: back }, '‹ 처음으로'), h('span', { class: 'title' }, ''), h('span', { style: { width: '70px' } })]),
+    h('div', { class: 'joinform' }, [
+      h('div', { class: 'herologo' }, '🎲'),
+      h('h1', {}, needCode ? '방에 참여하기' : `방 ${app.joinCode}에 참여`),
+      h('p', { class: 'muted' }, needCode ? '방장 화면에 보이는 코드와 내 이름을 적어 주세요.' : '게임에서 친구들에게 보일 이름을 적어 주세요.'),
+      codeInput,
+      input,
+      h('button', { class: 'btn big', onclick: go }, '참여하기'),
+    ]),
   ]));
-  setTimeout(() => input.focus(), 50);
+  setTimeout(() => (codeInput || input).focus(), 50);
 }
 function renderError() {
   root.replaceChildren(h('div', { class: 'center' }, [
