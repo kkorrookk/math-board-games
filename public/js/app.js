@@ -124,7 +124,7 @@ function renderCategory() {
   const games = Object.values(GAMES).filter((g) => g.category === cat);
   const soon = COMING.filter(([, c]) => c === cat);
   root.replaceChildren(h('div', { class: 'page' }, [
-    h('div', { class: 'topbar' }, [h('button', { class: 'back', onclick: () => { app.screen = 'home'; render(); } }, '‹ 분류'), h('span', { class: 'title' }, cat), h('span', { style: { width: '70px' } })]),
+    h('div', { class: 'topbar' }, [h('button', { class: 'back', onclick: () => { app.screen = 'home'; render(); } }, '‹ 분류'), h('span', { class: 'title' }, ''), h('span', { style: { width: '70px' } })]),
     h('div', { class: 'cathead' }, [CAT_ICONS[cat] ? CAT_ICONS[cat]() : null, h('div', {}, [h('h1', {}, cat), h('p', { class: 'muted' }, CAT_DESC[cat] || '')])]),
     h('div', { class: 'gamelist' }, [
       ...games.map((g) => h('button', { class: 'gamecard', onclick: () => { app.gameId = g.id; app.screen = 'game'; render(); window.scrollTo(0, 0); } }, [
